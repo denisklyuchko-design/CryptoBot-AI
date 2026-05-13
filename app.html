@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CryptoBot AI - Криптовалютный Торговый Бот</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #0088cc;
+            --secondary-color: #1a1a2e;
+            --accent-color: #00d4aa;
+            --bg-color: #0f0f23;
+            --card-bg: #1a1a2e;
+            --text-color: #ffffff;
+            --text-secondary: #a0a0b0;
+            --success-color: #00c853;
+            --danger-color: #ff3d71;
+            --warning-color: #ffab00;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Анимация фона */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #0f0f23 100%);
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0,136,204,0.1) 0%, transparent 70%);
+            animation: rotate 30s linear infinite;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Header */
+        .app-header {
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(0, 136, 204, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .app-header .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .app-header .brand h1 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .app-header .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 20px;
+            padding-bottom: 80px;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 136, 204, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 136, 204, 0.2);
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-value {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-color), var(--primary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card-value.positive {
+            color: var(--success-color);
+            -webkit-text-fill-color: var(--success-color);
+        }
+
+        .card-value.negative {
+            color: var(--danger-color);
+            -webkit-text-fill-color: var(--danger-color);
+        }
+
+        /* Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(0, 136, 204, 0.2);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 16px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.3s ease;
+            cursor: pointer;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: var(--primary-color);
+        }
+
+        .nav-item i {
+            font-size: 1.3rem;
+        }
+
+        .nav-item span {
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 136, 204, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #00c853, #00e676);
+            border: none;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff3d71, #ff6e40);
+            border: none;
+        }
+
+        /* Signals */
+        .signal-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            background: rgba(0, 136, 204, 0.05);
+            border-radius: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .signal-card.buy {
+            border-left-color: var(--success-color);
+        }
+
+        .signal-card.sell {
+            border-left-color: var(--danger-color);
+        }
+
+        .signal-card.hold {
+            border-left-color: var(--warning-color);
+        }
+
+        .signal-symbol {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .signal-type {
+            font-size: 0.8rem;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .signal-type.buy {
+            background: rgba(0, 200, 83, 0.2);
+            color: var(--success-color);
+        }
+
+        .signal-type.sell {
+            background: rgba(255, 61, 113, 0.2);
+            color: var(--danger-color);
+        }
+
+        .signal-type.hold {
+            background: rgba(255, 171, 0, 0.2);
+            color: var(--warning-color);
+        }
+
+        /* Price List */
+        .price-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .price-item:last-child {
+            border-bottom: none;
+        }
+
+        .coin-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .coin-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f7931a, #ffb347);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .price-change {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .price-change.positive {
+            color: var(--success-color);
+        }
+
+        .price-change.negative {
+            color: var(--danger-color);
+        }
+
+        /* Mining Stats */
+        .mining-stat {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .stat-value {
+            font-weight: 600;
+            color: var(--accent-color);
+        }
+
+        /* Loading */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(0, 136, 204, 0.2);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Trade Form */
+        .trade-form {
+            background: rgba(0, 136, 204, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .form-control {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-color);
+            padding: 12px;
+            border-radius: 10px;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 136, 204, 0.1);
+        }
+
+        /* Notification Badge */
+        .badge-notification {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 18px;
+            height: 18px;
+            background: var(--danger-color);
+            border-radius: 50%;
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .card-value {
+                font-size: 1.5rem;
+            }
+            
+            .main-content {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Animation -->
+    <div class="bg-animation"></div>
+
+    <!-- Header -->
+    <header class="app-header">
+        <div class="container-fluid">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="brand">
+                    <i class="bi bi-robot" style="font-size: 1.5rem; color: var(--primary-color);"></i>
+                    <h1>CryptoBot AI</h1>
+                </div>
+                <div class="user-info">
+                    <div class="text-end">
+                        <div id="userBalance" style="font-weight: 600;">$1,234.56</div>
+                        <div style="font-size: 0.75rem; color: var(--text-secondary);">Баланс</div>
+                    </div>
+                    <div class="user-avatar" id="userAvatar">U</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <!-- Balance Cards -->
+            <div class="row">
+                <div class="col-6">
+                    <div class="card">
+                        <div class="card-title">Общий баланс</div>
+                        <div class="card-value" id="totalBalance">$1,234.56</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="card">
+                        <div class="card-title">Прибыль (24ч)</div>
+                        <div class="card-value positive" id="dailyProfit">+$45.67</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Signals -->
+            <div class="card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="card-title" style="margin-bottom: 0;">📊 Активные сигналы</div>
+                    <span class="badge bg-primary" id="signalCount">3</span>
+                </div>
+                <div id="signalsList">
+                    <div class="signal-card buy">
+                        <div>
+                            <div class="signal-symbol">BTC/USDT</div>
+                            <small style="color: var(--text-secondary);">Цена: $67,500</small>
+                        </div>
+                        <span class="signal-type buy">ПОКУПКА</span>
+                    </div>
+                    <div class="signal-card hold">
+                        <div>
+                            <div class="signal-symbol">ETH/USDT</div>
+                            <small style="color: var(--text-secondary);">Цена: $3,450</small>
+                        </div>
+                        <span class="signal-type hold">ДЕРЖАТЬ</span>
+                    </div>
+                    <div class="signal-card sell">
+                        <div>
+                            <div class="signal-symbol">SOL/USDT</div>
+                            <small style="color: var(--text-secondary);">Цена: $145</small>
+                        </div>
+                        <span class="signal-type sell">ПРОДАЖА</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="row">
+                <div class="col-6">
+                    <button class="btn btn-success w-100" onclick="showTab('trading')">
+                        <i class="bi bi-arrow-up-circle me-2"></i>Купить
+                    </button>
+                </div>
+                <div class="col-6">
+                    <button class="btn btn-danger w-100" onclick="showTab('trading')">
+                        <i class="bi bi-arrow-down-circle me-2"></i>Продать
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Market Tab -->
+        <div id="market" class="tab-content">
+            <div class="card">
+                <div class="card-title">📈 Рынок криптовалют</div>
+                <div id="marketList">
+                    <div class="price-item">
+                        <div class="coin-info">
+                            <div class="coin-icon">₿</div>
+                            <div>
+                                <div style="font-weight: 600;">Bitcoin</div>
+                                <small style="color: var(--text-secondary);">BTC</small>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div style="font-weight: 600;">$67,500</div>
+                            <div class="price-change positive">+2.5%</div>
+                        </div>
+                    </div>
+                    <div class="price-item">
+                        <div class="coin-info">
+                            <div class="coin-icon" style="background: linear-gradient(135deg, #627eea, #a0c4ff);">Ξ</div>
+                            <div>
+                                <div style="font-weight: 600;">Ethereum</div>
+                                <small style="color: var(--text-secondary);">ETH</small>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div style="font-weight: 600;">$3,450</div>
+                            <div class="price-change positive">+1.8%</div>
+                        </div>
+                    </div>
+                    <div class="price-item">
+                        <div class="coin-info">
+                            <div class="coin-icon" style="background: linear-gradient(135deg, #f3ba2f, #ffd700);">₿</div>
+                            <div>
+                                <div style="font-weight: 600;">BNB</div>
+                                <small style="color: var(--text-secondary);">BNB</small>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div style="font-weight: 600;">$580</div>
+                            <div class="price-change negative">-0.5%</div>
+                        </div>
+                    </div>
+                    <div class="price-item">
+                        <div class="coin-info">
+                            <div class="coin-icon" style="background: linear-gradient(135deg, #00ffa3, #10b981);">◎</div>
+                            <div>
+                                <div style="font-weight: 600;">Solana</div>
+                                <small style="color: var(--text-secondary);">SOL</small>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div style="font-weight: 600;">$145</div>
+                            <div class="price-change positive">+5.2%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fear & Greed Index -->
+            <div class="card">
+                <div class="card-title">📊 Индекс страха и жадности</div>
+                <div class="text-center">
+                    <div style="font-size: 3rem; font-weight: 700; color: var(--warning-color);">65</div>
+                    <div style="color: var(--text-secondary);">Жадность (Greed)</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trading Tab -->
+        <div id="trading" class="tab-content">
+            <div class="card">
+                <div class="card-title">🤖 Автоматическая торговля</div>
+                
+                <div class="trade-form">
+                    <div class="form-group">
+                        <label class="form-label">Торговая пара</label>
+                        <select class="form-control" id="tradePair">
+                            <option value="BTC/USDT">BTC/USDT</option>
+                            <option value="ETH/USDT">ETH/USDT</option>
+                            <option value="BNB/USDT">BNB/USDT</option>
+                            <option value="SOL/USDT">SOL/USDT</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Сумма (USDT)</label>
+                        <input type="number" class="form-control" id="tradeAmount" value="100" min="10">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Стоп-лосс (%)</label>
+                        <input type="number" class="form-control" id="stopLoss" value="2" min="0.5" max="10">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Тейк-профит (%)</label>
+                        <input type="number" class="form-control" id="takeProfit" value="5" min="1" max="20">
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-6">
+                            <button class="btn btn-success w-100" onclick="executeTrade('buy')">
+                                <i class="bi bi-arrow-up-circle me-2"></i>Купить
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button class="btn btn-danger w-100" onclick="executeTrade('sell')">
+                                <i class="bi bi-arrow-down-circle me-2"></i>Продать
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Analysis -->
+            <div class="card">
+                <div class="card-title">🧠 AI Анализ</div>
+                <div id="aiAnalysis">
+                    <div class="mining-stat">
+                        <span class="stat-label">Рекомендация</span>
+                        <span class="stat-value" style="color: var(--success-color);">ПОКУПКА</span>
+                    </div>
+                    <div class="mining-stat">
+                        <span class="stat-label">Уверенность AI</span>
+                        <span class="stat-value">92%</span>
+                    </div>
+                    <div class="mining-stat">
+                        <span class="stat-label">Прогноз (24ч)</span>
+                        <span class="stat-value" style="color: var(--success-color);">+3.5%</span>
+                    </div>
+                    <div class="mining-stat">
+                        <span class="stat-label">Риск</span>
+                        <span class="stat-value" style="color: var(--warning-color);">Средний</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mining Tab -->
+        <div id="mining" class="tab-content">
+            <div class="card">
+                <div class="card-title">⛏️ Статус майнинга</div>
+                <div class="text-center mb-4">
+                    <div style="font-size: 4rem; color: var(--accent-color);">
+                        <i class="bi bi-cpu"></i>
+                    </div>
+                    <div class="mt-2">
+                        <span class="badge bg-success" style="font-size: 1rem;">● Активен</span>
+                    </div>
+                </div>
+                
+                <div class="mining-stat">
+                    <span class="stat-label">Хешрейт</span>
+                    <span class="stat-value">125.5 MH/s</span>
+                </div>
+                <div class="mining-stat">
+                    <span class="stat-label">Монета</span>
+                    <span class="stat-value">ETH</span>
+                </div>
+                <div class="mining-stat">
+                    <span class="stat-label">Накоплено</span>
+                    <span class="stat-value">0.00234 ETH</span>
+                </div>
+                <div class="mining-stat">
+                    <span class="stat-label">Стоимость</span>
+                    <span class="stat-value">$8.07</span>
+                </div>
+                <div class="mining-stat">
+                    <span class="stat-label">Эффективность</span>
+                    <span class="stat-value">92%</span>
+                </div>
+            </div>
+
+            <!-- Mining Profit -->
+            <div class="card">
+                <div class="card-title">💰 Прибыль от майнинга</div>
+                <div class="row">
+                    <div class="col-4 text-center">
+                        <div style="font-size: 0.8rem; color: var(--text-secondary);">24ч</div>
+                        <div style="font-weight: 600; color: var(--success-color);">$0.45</div>
+                    </div>
+                    <div class="col-4 text-center">
+                        <div style="font-size: 0.8rem; color: var(--text-secondary);">7д</div>
+                        <div style="font-weight: 600; color: var(--success-color);">$3.12</div>
+                    </div>
+                    <div class="col-4 text-center">
+                        <div style="font-size: 0.8rem; color: var(--text-secondary);">30д</div>
+                        <div style="font-weight: 600; color: var(--success-color);">$12.45</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="settings" class="tab-content">
+            <div class="card">
+                <div class="card-title">⚙️ Настройки</div>
+                
+                <div class="mining-stat">
+                    <div>
+                        <div style="font-weight: 600;">Автоматическая торговля</div>
+                        <small style="color: var(--text-secondary);">Торговать по AI сигналам</small>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="autoTrading" checked>
+                    </div>
+                </div>
+
+                <div class="mining-stat">
+                    <div>
+                        <div style="font-weight: 600;">Майнинг</div>
+                        <small style="color: var(--text-secondary);">Фоновый майнинг</small>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="miningEnabled" checked>
+                    </div>
+                </div>
+
+                <div class="mining-stat">
+                    <div>
+                        <div style="font-weight: 600;">Уведомления</div>
+                        <small style="color: var(--text-secondary);">О важных событиях</small>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="notifications" checked>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">🔐 Безопасность</div>
+                <button class="btn btn-outline-primary w-100 mb-2">
+                    <i class="bi bi-shield-lock me-2"></i>2FA Аутентификация
+                </button>
+                <button class="btn btn-outline-primary w-100 mb-2">
+                    <i class="bi bi-key me-2"></i>API Ключи
+                </button>
+                <button class="btn btn-outline-primary w-100">
+                    <i class="bi bi-download me-2"></i>Экспорт данных
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-title">ℹ️ О приложении</div>
+                <div class="mining-stat">
+                    <span class="stat-label">Версия</span>
+                    <span class="stat-value">1.0.0</span>
+                </div>
+                <div class="mining-stat">
+                    <span class="stat-label">AI Модель</span>
+                    <span class="stat-value">GPT-4</span>
+                </div>
+                <div class="mining-stat">
+                    <span class="stat-label">Биржи</span>
+                    <span class="stat-value">Binance, Bybit, OKX</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="showTab('dashboard')">
+            <i class="bi bi-house"></i>
+            <span>Главная</span>
+        </div>
+        <div class="nav-item" onclick="showTab('market')">
+            <i class="bi bi-graph-up-arrow"></i>
+            <span>Рынок</span>
+        </div>
+        <div class="nav-item" onclick="showTab('trading')">
+            <i class="bi bi-arrow-left-right"></i>
+            <span>Торговля</span>
+        </div>
+        <div class="nav-item" onclick="showTab('mining')">
+            <i class="bi bi-cpu"></i>
+            <span>Майнинг</span>
+        </div>
+        <div class="nav-item" onclick="showTab('settings')">
+            <i class="bi bi-gear"></i>
+            <span>Настройки</span>
+        </div>
+    </nav>
+
+    <script>
+        // Инициализация Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        // Получение данных пользователя
+        const user = tg.initDataUnsafe?.user;
+        if (user) {
+            document.getElementById('userAvatar').textContent = user.first_name?.charAt(0) || 'U';
+        }
+
+        // Переключение вкладок
+        function showTab(tabId) {
+            // Скрываем все вкладки
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Показываем нужную
+            document.getElementById(tabId).classList.add('active');
+            
+            // Обновляем навигацию
+            document.querySelectorAll('.nav-item').forEach((item, index) => {
+                item.classList.remove('active');
+                if (item.getAttribute('onclick')?.includes(tabId)) {
+                    item.classList.add('active');
+                }
+            });
+        }
+
+        // Выполнение торговли
+        function executeTrade(side) {
+            const pair = document.getElementById('tradePair').value;
+            const amount = document.getElementById('tradeAmount').value;
+            
+            tg.showConfirm(`Вы уверены, что хотите ${side === 'buy' ? 'купить' : 'продать'} ${pair} на сумму ${amount} USDT?`, (confirmed) => {
+                if (confirmed) {
+                    tg.showAlert(`✅ Сделка ${side === 'buy' ? 'покупки' : 'продажи'} ${pair} успешно исполнена!`);
+                }
+            });
+        }
+
+        // Анимация обновления данных
+        function animateValue(element, start, end, duration) {
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const value = Math.floor(progress * (end - start) + start);
+                element.textContent = '$' + value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // Обновление данных в реальном времени
+        setInterval(() => {
+            // Симуляция обновления цен
+            const elements = document.querySelectorAll('.price-change');
+            elements.forEach(el => {
+                if (Math.random() > 0.7) {
+                    const isPositive = Math.random() > 0.5;
+                    el.textContent = (isPositive ? '+' : '-') + (Math.random() * 3).toFixed(1) + '%';
+                    el.className = 'price-change ' + (isPositive ? 'positive' : 'negative');
+                }
+            });
+        }, 5000);
+
+        // Показываем уведомление при запуске
+        setTimeout(() => {
+            tg.showPopup({
+                title: '🚀 Добро пожаловать!',
+                message: 'CryptoBot AI готов к работе. Начните с анализа рынка или настройте автоматическую торговлю.',
+                buttons: [{type: 'ok'}]
+            });
+        }, 1000);
+    </script>
+</body>
+</html>
